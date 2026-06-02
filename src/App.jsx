@@ -1,6 +1,7 @@
 /* @jsxRuntime classic */
 import React,{useState,useRef,useEffect} from "react";
 const _FONTS=document.createElement("link");_FONTS.rel="stylesheet";_FONTS.href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap";document.head.appendChild(_FONTS);
+const _STYLE=document.createElement("style");_STYLE.textContent="*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}body{margin:0;overflow-x:hidden;}input,select,textarea,button{font-family:inherit;}@media(max-width:767px){.page-wrap{padding:14px 14px 24px!important;}.stats-grid{grid-template-columns:repeat(2,1fr)!important;}.hide-mobile{display:none!important;}.full-mobile{width:100%!important;max-width:100%!important;}}";document.head.appendChild(_STYLE);
 const uid=()=>Math.random().toString(36).slice(2,9);
 const pad=n=>String(n).padStart(2,"0");
 const fmtD=d=>{if(!d)return"";return new Date(d+"T00:00").toLocaleDateString("en-GB",{month:"short",day:"numeric",year:"numeric"});};
@@ -59,6 +60,12 @@ const DEMO_APPTS=[
 ];
 export default function App(){
   const[view,setView]=useState("dashboard");
+  const[sidebarOpen,setSidebarOpen]=useState(false);
+  const[winW,setWinW]=useState(typeof window!=="undefined"?window.innerWidth:1200);
+  useEffect(()=>{const h=()=>setWinW(window.innerWidth);window.addEventListener("resize",h);return()=>window.removeEventListener("resize",h);},[]);
+  const isMobile=winW<768;
+  const isTablet=winW>=768&&winW<1100;
+  const showSidebar=!isMobile&&!isTablet||sidebarOpen;
   const[clients,setClients]=useState(DEMO_CLIENTS);
   const[appts,setAppts]=useState(DEMO_APPTS);
   const[notifs,setNotifs]=useState([]);
@@ -90,18 +97,31 @@ export default function App(){
   };
   const sp={settings,sym,fmtP,gapWarn,getClient};
   const NAV=[{id:"dashboard",label:"Dashboard"},{id:"clients",label:"Clients"},{id:"calendar",label:"Calendar"},{id:"appointments",label:"Appointments"},{id:"sales",label:"Sales"},{id:"templates",label:"Templates"},{id:"forms",label:"Forms"},{id:"reports",label:"Reports"},{id:"notifications",label:"Notifications",badge:notifs.filter(n=>!n.read).length},{id:"settings",label:"Settings"}];
+  const navTo=(id)=>{setView(id);setSidebarOpen(false);};
   return(
   <div style={S.root}>
-  <aside style={S.sidebar}>
-  <div style={S.logo}><div style={S.logoMark}>LASH STUDIO</div><div style={S.logoTitle}>by Paula</div><div style={S.logoSub}>Management System</div></div>
-  <nav style={S.nav}>{NAV.map(item=><button key={item.id} style={{...S.navBtn,...(view===item.id?S.navActive:{})}} onClick={()=>setView(item.id)}><span>{item.label}</span>{item.badge>0&&<span style={S.badge}>{item.badge}</span>}</button>)}</nav>
+  {(isMobile||isTablet)&&sidebarOpen&&<div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.6)",zIndex:40}} onClick={()=>setSidebarOpen(false)}/>}
+  <aside style={{...S.sidebar,...((isMobile||isTablet)&&!sidebarOpen?{display:"none"}:{}),
+    ...((isMobile||isTablet)&&sidebarOpen?{position:"fixed",top:0,left:0,height:"100%",zIndex:50,boxShadow:"4px 0 24px rgba(0,0,0,0.5)"}:{})}}>
+  <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",padding:"0 24px 24px",borderBottom:"1px solid rgba(212,185,143,0.08)",marginBottom:20}}>
+    <div style={S.logo}><div style={S.logoMark}>LASH STUDIO</div><div style={S.logoTitle}>by Paula</div><div style={S.logoSub}>Management System</div></div>
+    {(isMobile||isTablet)&&<button onClick={()=>setSidebarOpen(false)} style={{background:"none",border:"none",color:"rgba(180,165,148,0.5)",fontSize:20,cursor:"pointer",padding:0,lineHeight:1}}>x</button>}
+  </div>
+  <nav style={S.nav}>{NAV.map(item=><button key={item.id} style={{...S.navBtn,...(view===item.id?S.navActive:{})}} onClick={()=>navTo(item.id)}><span>{item.label}</span>{item.badge>0&&<span style={S.badge}>{item.badge}</span>}</button>)}</nav>
   <div style={S.sidebarFoot}><div style={S.avatar}>{settings.ownerName.slice(0,2).toUpperCase()}</div><div style={{fontSize:12,color:"#f5ede0"}}>{settings.ownerName}</div></div>
   </aside>
-  <main style={S.main}>
-  {view==="dashboard"&&<Dashboard clients={clients} appts={appts} upcoming={upcoming} getClient={getClient} setView={setView} setModal={setModal} fmtP={fmtP} sym={sym} settings={settings}/>}
-  {view==="clients"&&<Clients clients={clients} setClients={setClients} setSelClient={setSelClient} setModal={setModal} appts={appts} showToast={showToast} fmtP={fmtP} settings={settings}/>}
+  <main style={{...S.main,...(isMobile?{paddingBottom:0}:{})}}>
+  {(isMobile||isTablet)&&<div style={{background:"#141210",borderBottom:"1px solid rgba(212,185,143,0.1)",padding:"12px 16px",display:"flex",alignItems:"center",gap:12,position:"sticky",top:0,zIndex:30}}>
+    <button onClick={()=>setSidebarOpen(true)} style={{background:"none",border:"none",cursor:"pointer",padding:"4px 6px",display:"flex",flexDirection:"column",gap:4}}>
+      <div style={{width:20,height:1.5,background:"#d4b98f",borderRadius:2}}/><div style={{width:14,height:1.5,background:"#d4b98f",borderRadius:2}}/><div style={{width:20,height:1.5,background:"#d4b98f",borderRadius:2}}/>
+    </button>
+    <div style={{fontSize:14,fontWeight:300,color:"#f5ede0",fontFamily:"'Cormorant Garamond','Georgia',serif",letterSpacing:1,fontStyle:"italic",flex:1}}>{NAV.find(n=>n.id===view)?.label||"Dashboard"}</div>
+    <button style={{background:"linear-gradient(135deg,#c9a96e,#b8935a)",color:"#0f0d0b",border:"none",borderRadius:6,padding:"7px 14px",fontSize:11,fontWeight:600,cursor:"pointer",letterSpacing:0.8,textTransform:"uppercase"}} onClick={()=>setModal("addAppt")}>+ Book</button>
+  </div>}
+  {view==="dashboard"&&<Dashboard clients={clients} appts={appts} upcoming={upcoming} getClient={getClient} setView={setView} setModal={setModal} fmtP={fmtP} sym={sym} settings={settings} isMobile={isMobile}/>}
+  {view==="clients"&&<Clients clients={clients} setClients={setClients} setSelClient={setSelClient} setModal={setModal} appts={appts} showToast={showToast} fmtP={fmtP} settings={settings} isMobile={isMobile}/>}
   {view==="calendar"&&<CalView appts={appts} setAppts={setAppts} getClient={getClient} calMo={calMo} setCalMo={setCalMo} setModal={setModal} blocks={blocks} settings={settings} setSelBlock={setSelBlock} setSelAppt={setSelAppt}/>}
-  {view==="appointments"&&<ApptList appts={appts} setAppts={setAppts} getClient={getClient} setSelAppt={setSelAppt} setModal={setModal} sendNotif={sendNotif} showToast={showToast} clients={clients} settings={settings} gapWarn={gapWarn} fmtP={fmtP} sym={sym} setClients={setClients}/>}
+  {view==="appointments"&&<ApptList appts={appts} setAppts={setAppts} getClient={getClient} setSelAppt={setSelAppt} setModal={setModal} sendNotif={sendNotif} showToast={showToast} clients={clients} settings={settings} gapWarn={gapWarn} fmtP={fmtP} sym={sym} setClients={setClients} isMobile={isMobile}/>}
   {view==="sales"&&<Sales appts={appts} setAppts={setAppts} getClient={getClient} settings={settings} fmtP={fmtP} sym={sym} showToast={showToast} setSelAppt={setSelAppt} setModal={setModal}/>}
   {view==="templates"&&<Templates clients={clients} appts={appts} settings={settings} showToast={showToast}/>}
   {view==="forms"&&<FormsPage clients={clients} setClients={setClients} showToast={showToast} settings={settings}/>}
@@ -137,11 +157,11 @@ export default function App(){
   </div>
   );
 }
-function Dashboard({clients,appts,upcoming,getClient,setView,setModal,fmtP,sym,settings}){
+function Dashboard({clients,appts,upcoming,getClient,setView,setModal,fmtP,sym,settings,isMobile}){
   const rev=appts.filter(a=>a.status==="completed").reduce((s,a)=>s+(Number(a.checkoutTotal||a.price)||0),0);
   const thisMonth=appts.filter(a=>a.date&&a.date.startsWith("2026-06")).length;
   return(
-  <div style={S.page}>
+  <div style={S.page} className="page-wrap">
   <div style={S.ph}><div><h1 style={S.pt}>Good morning</h1><p style={S.ps}>Your studio at a glance.</p></div><button style={S.btnP} onClick={()=>setModal("addAppt")}>+ Book</button></div>
   <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:14,marginBottom:24}}>
   {[{label:"Clients",val:clients.length,col:"#d4b98f"},{label:"This Month",val:thisMonth+" appts",col:"#9abf94"},{label:"Upcoming",val:upcoming.length,col:"#a89ec0"},{label:"Revenue",val:fmtP(rev),col:"#c97a7a"}].map(s=>(
@@ -164,7 +184,7 @@ function Dashboard({clients,appts,upcoming,getClient,setView,setModal,fmtP,sym,s
   </div>
   );
 }
-function Clients({clients,setClients,setSelClient,setModal,appts,showToast,fmtP,settings}){
+function Clients({clients,setClients,setSelClient,setModal,appts,showToast,fmtP,settings,isMobile}){
   const[search,setSearch]=useState("");
   const[view,setView]=useState(null);
   const overdueWeeks=settings&&settings.overdueWeeks||6;
@@ -176,7 +196,7 @@ const filtered=clients.filter(c=>(c.firstName+" "+c.lastName+" "+c.email+" "+c.p
   const c=clients.find(x=>x.id===view);if(!c){setView(null);return null;}
   const ca=appts.filter(a=>a.clientId===view).sort((a,b)=>b.date.localeCompare(a.date));
   return(
-  <div style={S.page}>
+  <div style={S.page} className="page-wrap">
   <div style={S.ph}><div><button style={S.btnBack} onClick={()=>setView(null)}>Back to Clients</button><h1 style={S.pt}>{c.firstName} {c.lastName}</h1></div>
   <div style={{display:"flex",gap:8}}><button style={S.btnS} onClick={()=>{setSelClient(c);setModal("documents");}}>Docs ({(c.documents||[]).length})</button><button style={S.btnP} onClick={()=>{setSelClient(c);setModal("editClient");}}>Edit</button></div>
   </div>
@@ -210,14 +230,14 @@ const filtered=clients.filter(c=>(c.firstName+" "+c.lastName+" "+c.email+" "+c.p
   );
   }
   return(
-  <div style={S.page}>
+  <div style={S.page} className="page-wrap">
   <div style={S.ph}><div><h1 style={S.pt}>Clients</h1><p style={S.ps}>{clients.length} clients</p></div><button style={S.btnP} onClick={()=>setModal("addClient")}>+ Add Client</button></div>
   <div style={{display:"flex",gap:8,marginBottom:10,flexWrap:"wrap"}}>
   <button style={{...S.filterBtn,...(clientFilter==="all"?S.filterBtnA:{})}} onClick={()=>setClientFilter("all")}>All ({clients.length})</button>
   <button style={{...S.filterBtn,...(clientFilter==="overdue"?{...S.filterBtnA,borderColor:"#c97a7a",color:"#c97a7a",background:"#2a1a10"}:{})}} onClick={()=>setClientFilter("overdue")}>Overdue ({clients.filter(isOverdue).length})</button>
   </div>
   <input style={S.search} placeholder="Search name, email, phone..." value={search} onChange={e=>setSearch(e.target.value)}/>
-  <div style={{overflowX:"auto"}}>
+  <div style={{overflowX:"auto",WebkitOverflowScrolling:"touch"}}>
   <table style={{width:"100%",borderCollapse:"collapse"}}>
   <thead><tr>{["Client","Email","Phone","Preferred Service","Visits",""].map(h=><th key={h} style={{textAlign:"left",padding:"8px 12px",fontSize:11,color:"rgba(180,165,148,0.4)",textTransform:"uppercase",letterSpacing:1,borderBottom:"1px solid rgba(212,185,143,0.1)"}}>{h}</th>)}</tr></thead>
   <tbody>{filtered.map(c=>(
@@ -318,7 +338,7 @@ function CalView({appts,setAppts,getClient,calMo,setCalMo,setModal,blocks,settin
   </div>
   );
 }
-function ApptList({appts,setAppts,getClient,setSelAppt,setModal,sendNotif,showToast,clients,settings,gapWarn,fmtP,sym,setClients}){
+function ApptList({appts,setAppts,getClient,setSelAppt,setModal,sendNotif,showToast,clients,settings,gapWarn,fmtP,sym,setClients,isMobile}){
   const[filter,setFilter]=useState("upcoming");
   const[search,setSearch]=useState("");
   const[justDone,setJustDone]=useState(null);
@@ -327,7 +347,7 @@ function ApptList({appts,setAppts,getClient,setSelAppt,setModal,sendNotif,showTo
   const markDone=appt=>{setAppts(p=>p.map(a=>a.id===appt.id?{...a,status:"completed"}:a));setJustDone(appt.id);showToast("Done! Book next visit below.");};
   const rebook=(appt,wks)=>{setSelAppt({...appt,id:undefined,date:addWks(appt.date,wks),status:"confirmed",notes:""});setModal("rebookAppt");setJustDone(null);};
   return(
-  <div style={S.page}>
+  <div style={S.page} className="page-wrap">
   <div style={S.ph}><div><h1 style={S.pt}>Appointments</h1><p style={S.ps}>{appts.length} total</p></div><button style={S.btnP} onClick={()=>setModal("addAppt")}>+ Book</button></div>
   <div style={{display:"flex",gap:8,marginBottom:16,flexWrap:"wrap"}}>
   {["upcoming","past","cancelled","all"].map(f=><button key={f} style={{...S.filterBtn,...(filter===f?S.filterBtnA:{})}} onClick={()=>setFilter(f)}>{f.charAt(0).toUpperCase()+f.slice(1)}</button>)}
@@ -360,7 +380,7 @@ function ApptList({appts,setAppts,getClient,setSelAppt,setModal,sendNotif,showTo
   </div>
   <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:6}}>
   <StatusPill s={appt.status}/>
-  <div style={{display:"flex",gap:5,flexWrap:"wrap",justifyContent:"flex-end"}}>
+  <div style={{display:"flex",gap:5,flexWrap:"wrap",justifyContent:isMobile?"flex-start":"flex-end"}}>
   <button style={S.btnS} onClick={()=>{setSelAppt(appt);setModal("editAppt");}}>Edit</button>
   <button style={{...S.btnS,color:"#a89ec0",borderColor:"#a89ec0"}} onClick={()=>{setSelAppt(appt);setModal("visitPhotos");}}>Photos</button>
   {appt.status==="confirmed"&&<>
@@ -406,7 +426,7 @@ ${Object.keys(prodTots).length>0?`<h3>Products Sold</h3><table><tr><th>Product</
 <div class="foot">Pending: ${pending.length} (${sym}${pending.reduce((s,a)=>s+(Number(a.price)||0),0).toFixed(2)}) | Cancelled: ${cancelled.length} | Total clients: ${clients.length}</div>
 </body></html>`;const blob=new Blob([html],{type:"text/html"});const url=URL.createObjectURL(blob);const w=window.open(url,"_blank");setTimeout(()=>{if(w)w.print();URL.revokeObjectURL(url);},800);showToast("PDF ready - print to save.");};
   return(
-  <div style={S.page}>
+  <div style={S.page} className="page-wrap">
   <div style={S.ph}><div><h1 style={S.pt}>Sales</h1><p style={S.ps}>Live overview - see Reports for full export</p></div><div style={{display:"flex",gap:8}}><button style={S.btnS} onClick={exportCSV}>CSV</button><button style={S.btnS} onClick={exportPDF}>PDF</button></div></div>
   <div style={{display:"flex",gap:6,marginBottom:20,flexWrap:"wrap"}}>
   {[["week","This Week"],["month","This Month"],["year","This Year"],["all","All Time"]].map(([v,l])=><button key={v} style={{...S.filterBtn,...(period===v?S.filterBtnA:{})}} onClick={()=>setPeriod(v)}>{l}</button>)}
@@ -460,7 +480,7 @@ function Templates({clients,appts,settings,showToast}){
   const catColors={booking:"#9abf94",reminder:"#d4b98f",aftercare:"#a89ec0",rebooking:"#7ab8e8",referral:"#c97a7a"};
   const filtered=filter==="all"?templates:templates.filter(t=>t.category===filter);
   return(
-  <div style={S.page}>
+  <div style={S.page} className="page-wrap">
   <div style={S.ph}><div><h1 style={S.pt}>Message Templates</h1><p style={S.ps}>One-tap copy for WhatsApp, SMS or email</p></div></div>
   <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:20}}>
   <div>
@@ -526,7 +546,7 @@ function FormsPage({clients,setClients,showToast,settings}){
   ];
   const hasFilled=(cl,fid)=>!!(cl&&cl.forms&&cl.forms[fid]);
   return(
-  <div style={S.page}>
+  <div style={S.page} className="page-wrap">
   <div style={S.ph}><div><h1 style={S.pt}>Client Forms</h1><p style={S.ps}>Digital intake and consent forms saved to each client</p></div></div>
   <div style={{marginBottom:20}}>
   <label style={S.lbl}>Select client to fill or view a form</label>
@@ -753,7 +773,7 @@ const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).j
 const blob=new Blob([csv],{type:"text/csv"});const url=URL.createObjectURL(blob);const el=document.createElement("a");el.href=url;el.download=`report-${from}-${to}.csv`;el.click();URL.revokeObjectURL(url);showToast("CSV exported!");
 };
 return(
-<div style={S.page}>
+<div style={S.page} className="page-wrap">
 <div style={S.ph}>
 <div><h1 style={S.pt}>Monthly Report</h1><p style={S.ps}>Custom date range business summary</p></div>
 <div style={{display:"flex",gap:8}}><button style={S.btnS} onClick={exportCSV}>CSV</button><button style={S.btnS} onClick={exportPDF}>PDF</button></div>
@@ -767,7 +787,7 @@ return(
 </div>
 </div>
 </div>
-<div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12,marginBottom:20}}>
+<div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:10,marginBottom:16}}>
 {[[sym+totalRev.toFixed(2),"Total Revenue",done.length+" done","#d4b98f"],[sym+(totalRev-retailRev).toFixed(2),"Service Rev","excl retail","#9abf94"],[sym+retailRev.toFixed(2),"Retail",""+Object.values(prodTots).reduce((s,p)=>s+p.qty,0)+" items","#7ab8e8"],[hours.toFixed(1)+"h","Hours Worked",done.length+" appts","#a89ec0"],[sym+avg.toFixed(2),"Avg Ticket","per appt","#d4b98f"],[sym+tips.toFixed(2),"Tips","total","#9abf94"],[sym+discs.toFixed(2),"Discounts","given","#c97a7a"],[newClients.length,"New Clients","first visit","#a89ec0"]].map(([v,l,sub,col])=><div key={l} style={S.statCard}><div style={{fontSize:18,color:col,fontWeight:600,marginBottom:2}}>{v}</div><div style={{fontSize:10,color:"rgba(180,165,148,0.4)",textTransform:"uppercase",letterSpacing:1}}>{l}</div><div style={{fontSize:10,color:"rgba(120,110,100,0.5)",marginTop:2}}>{sub}</div></div>)}
 </div>
 {pending.length>0&&<div style={{background:"rgba(154,191,148,0.06)",border:"1px solid #3a5a30",borderRadius:8,padding:"10px 14px",marginBottom:16,display:"flex",justifyContent:"space-between",alignItems:"center"}}><div style={{fontSize:12,color:"#9abf94"}}>{pending.length} confirmed upcoming in range</div><div style={{fontSize:16,color:"#9abf94",fontWeight:600}}>{sym}{pending.reduce((s,a)=>s+(Number(a.price)||0),0).toFixed(2)}</div></div>}
@@ -789,7 +809,7 @@ return(
 </div>}
 <div style={S.card}>
 <div style={{...S.st,marginBottom:12}}>Period Summary</div>
-<div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10}}>
+<div style={{display:"grid",gridTemplateColumns:isMobile?"repeat(2,1fr)":"repeat(3,1fr)",gap:10}}>
 {[["Done",done.length,"#9abf94"],["Pending",pending.length,"#d4b98f"],["Cancelled",cancelled.length,"#c97a7a"],["Clients",clients.length,"#a89ec0"],["New",newClients.length,"#7ab8e8"],["Avg/day",(hours/Math.max(done.length,1)).toFixed(1)+"h","#d4b98f"]].map(([l,v,col])=><div key={l} style={{background:"#1a1714",borderRadius:6,padding:"7px 8px",textAlign:"center"}}><div style={{fontSize:15,fontWeight:600,color:col}}>{v}</div><div style={{fontSize:9,color:"rgba(180,165,148,0.4)",textTransform:"uppercase",letterSpacing:0.5,marginTop:2}}>{l}</div></div>)}
 </div>
 </div>
@@ -798,7 +818,7 @@ return(
 }
 function Notifs({notifs,setNotifs}){
   return(
-  <div style={S.page}>
+  <div style={S.page} className="page-wrap">
   <div style={S.ph}><div><h1 style={S.pt}>Notifications</h1><p style={S.ps}>SMS & email logs</p></div>{notifs.length>0&&<button style={S.btnS} onClick={()=>setNotifs([])}>Clear all</button>}</div>
   {notifs.length===0?<div style={S.empty}>No notifications yet.</div>:notifs.map(n=>(
   <div key={n.id} style={{display:"flex",gap:14,background:"#141210",border:"1px solid rgba(212,185,143,0.1)",borderRadius:8,padding:14,marginBottom:8}}>
@@ -822,7 +842,7 @@ function SettingsPage({settings,setSettings,showToast}){
   const updVar=(cid,vid,k,v)=>setForm(p=>({...p,services:p.services.map(c=>c.id===cid?{...c,variants:c.variants.map(vv=>vv.id===vid?{...vv,[k]:v}:vv)}:c)}));
   const updSch=(day,k,v)=>setForm(p=>({...p,schedule:{...p.schedule,[day]:{...p.schedule[day],[k]:v}}}));
   return(
-  <div style={S.page}>
+  <div style={S.page} className="page-wrap">
   <div style={S.ph}><div><h1 style={S.pt}>Settings</h1></div><button style={S.btnP} onClick={save}>Save Settings</button></div>
   {/* Currency */}
   <div style={S.card}>
@@ -1142,7 +1162,7 @@ function BlockModal({initial,onClose,onSave,onDelete}){
 }
 function Modal({title,onClose,onSave,children,wide}){
   return(
-  <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:100,padding:16}}>
+  <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",display:"flex",alignItems:typeof window!=="undefined"&&window.innerWidth<768?"flex-end":"center",justifyContent:"center",zIndex:100,padding:0}}>
   <div style={{background:"#141210",border:"1px solid rgba(212,185,143,0.1)",borderRadius:14,width:"100%",maxWidth:wide?620:520,maxHeight:"90vh",display:"flex",flexDirection:"column"}}>
   <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"16px 20px",borderBottom:"1px solid rgba(212,185,143,0.1)"}}><h2 style={{margin:0,fontSize:16,fontWeight:400,color:"#f5ede0"}}>{title}</h2><button style={{background:"none",border:"none",color:"rgba(180,165,148,0.5)",fontSize:15,cursor:"pointer",fontFamily:"inherit"}} onClick={onClose}>X</button></div>
   <div style={{padding:20,overflowY:"auto",flex:1}}>{children}</div>
@@ -1155,7 +1175,7 @@ function F({l,v,o,t="text",ph}){return<div><label style={S.lbl}>{l}</label><inpu
 function StatusPill({s}){const C={confirmed:"#9abf94",pending:"#d4b98f",completed:"#a89ec0",cancelled:"#c97a7a"};const c=C[s]||"rgba(180,165,148,0.6)";return<span style={{padding:"2px 10px",borderRadius:20,fontSize:10,fontWeight:500,textTransform:"capitalize",border:"1px solid",background:c+"14",color:c,borderColor:c+"33",letterSpacing:0.3}}>{s}</span>;}
 const S={
 root:{display:"flex",minHeight:"100vh",background:"#0f0d0b",fontFamily:"'Inter','Helvetica Neue',sans-serif",color:"#d4c9bc"},
-sidebar:{width:220,background:"#141210",borderRight:"1px solid rgba(212,185,143,0.1)",display:"flex",flexDirection:"column",padding:"32px 0",flexShrink:0},
+sidebar:{width:240,background:"#141210",borderRight:"1px solid rgba(212,185,143,0.1)",display:"flex",flexDirection:"column",padding:"32px 0",flexShrink:0},
 logo:{display:"flex",flexDirection:"column",gap:2,padding:"0 24px 28px",borderBottom:"1px solid rgba(212,185,143,0.08)",marginBottom:20},
 logoMark:{fontSize:10,fontWeight:500,color:"rgba(212,185,143,0.5)",letterSpacing:4,textTransform:"uppercase",marginBottom:6},
 logoTitle:{fontSize:17,fontWeight:300,color:"#f5ede0",letterSpacing:2,fontFamily:"'Cormorant Garamond','Georgia',serif"},
@@ -1167,7 +1187,7 @@ badge:{background:"#d4b98f",color:"#0f0d0b",borderRadius:10,padding:"1px 7px",fo
 sidebarFoot:{padding:"20px 24px 0",borderTop:"1px solid rgba(212,185,143,0.08)",marginTop:20,display:"flex",alignItems:"center",gap:10},
 avatar:{width:32,height:32,borderRadius:"50%",background:"rgba(212,185,143,0.1)",border:"1px solid rgba(212,185,143,0.2)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:11,color:"#d4b98f",fontWeight:500,letterSpacing:0.5},
 main:{flex:1,overflowY:"auto"},
-page:{padding:"36px 40px",maxWidth:1080,margin:"0 auto"},
+page:{padding:"20px 16px",maxWidth:1080,margin:"0 auto"},
 ph:{display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:28,gap:16},
 pt:{margin:0,fontSize:30,fontWeight:300,color:"#f5ede0",letterSpacing:2,fontFamily:"'Cormorant Garamond','Georgia',serif",fontStyle:"italic"},
 ps:{margin:"4px 0 0",fontSize:12,color:"rgba(180,165,148,0.5)",letterSpacing:0.3},
@@ -1192,7 +1212,7 @@ btnBack:{background:"none",color:"rgba(180,165,148,0.5)",border:"none",fontFamil
 filterBtn:{background:"none",color:"rgba(180,165,148,0.5)",border:"1px solid rgba(212,185,143,0.1)",borderRadius:20,padding:"5px 14px",fontFamily:"inherit",fontSize:11,cursor:"pointer"},
 filterBtnA:{background:"rgba(212,185,143,0.08)",color:"#d4b98f",borderColor:"rgba(212,185,143,0.25)"},
 calNav:{background:"none",color:"#d4b98f",border:"1px solid rgba(212,185,143,0.15)",borderRadius:6,padding:"5px 14px",fontSize:14,cursor:"pointer",fontFamily:"inherit"},
-toast:{position:"fixed",bottom:24,right:24,padding:"11px 20px",borderRadius:8,color:"#fff",fontSize:12,fontFamily:"inherit",fontWeight:500,zIndex:200,boxShadow:"0 4px 20px rgba(0,0,0,0.5)"},
+toast:{position:"fixed",bottom:"env(safe-area-inset-bottom, 24px)",right:16,padding:"11px 20px",borderRadius:8,color:"#fff",fontSize:12,fontFamily:"inherit",fontWeight:500,zIndex:200,boxShadow:"0 4px 20px rgba(0,0,0,0.5)"},
 lbl:{display:"block",fontSize:10,color:"rgba(180,165,148,0.5)",textTransform:"uppercase",letterSpacing:1.5,marginBottom:6,fontWeight:500},
 inp:{width:"100%",background:"#1a1714",border:"1px solid rgba(212,185,143,0.12)",borderRadius:7,padding:"9px 12px",color:"#d4c9bc",fontFamily:"inherit",fontSize:12,outline:"none",boxSizing:"border-box"},
 settingsCard:{background:"#141210",border:"1px solid rgba(212,185,143,0.08)",borderRadius:12,padding:24,marginBottom:16},
